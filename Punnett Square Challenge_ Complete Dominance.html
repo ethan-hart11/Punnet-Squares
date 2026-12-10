@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Punnett Square Challenge: Complete Dominance</title>
+<meta name="claude:search" content="An interactive genetics game with six Punnett square problems on complete dominance: first with parent genotypes given, then as word problems where students choose the parent genotypes. Students fill the square, answer a probability question, earn points and get a results card with a verification code to submit. Pea-pod green design with a progress pod of peas.">
+<style>
+/* VOICE: friendly classroom game, clear and encouraging
+   IDEA: Mendel's pea garden — a pea pod fills with peas as you solve
+   PICTURE: the big Punnett square itself, pea-round allele chips on its edges
+   COLOUR and TYPE: pea green ground band, yellow-pea support, flower-purple accent; Arial throughout
+   LAYOUT: pod progress band on top, square left + question panel right, stacking on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f5f8ea,#121c0e);--card:light-dark(#ffffff,#1c2a16);--ink:light-dark(#1b2a12,#eef4e2);--mute:light-dark(#566447,#b4c2a2);--line:light-dark(#d5e0bf,#33472a);--g:light-dark(#3f7d20,#7cc04b);--gd:#2d5c16;--y:#f2c94c;--p:light-dark(#7b3fa0,#c18be0);--bad:light-dark(#c2362b,#ff7a6e);--ok:light-dark(#2f7d32,#7fd17f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Arial,Helvetica,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--gd);color:#f4f9e8;padding-bottom:18px}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px}
+.top h1{margin:0;font-size:clamp(30px,5vw,48px);line-height:1.05;text-wrap:balance}
+.top p{margin:6px 0 0;color:#cfe3b4;max-width:60ch}
+.score{font-size:17px;background:#ffffff1f;border-radius:999px;padding:8px 16px;white-space:nowrap}
+.score b{font-size:22px;color:var(--y)}
+.podband{background:var(--gd);padding:0 max(5vw,16px) 22px}
+#pod{display:block;width:100%;max-width:1180px;height:auto;margin:0 auto}
+.pea{transition:fill .3s}
+.pop{animation:pop .45s ease-out}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>Punnett Square Challenge</h1>
+      <p>Six crosses on dominant and recessive traits. Fill the pod with peas by predicting the offspring.</p>
+    </div>
+    <div class="score">Score <b id="sc">0</b> <span id="scmax"></span></div>
+  </div>
+</header>
+<div class="podband"><svg id="pod" viewBox="0 0 1000 110" role="img" aria-label="Progress: questions completed"></svg></div>
+
+<style>
+.game{padding-top:28px}
+.start{max-width:620px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,36px)}
+.start h2,.panel h2{margin:0 0 6px;font-size:clamp(22px,3vw,28px);line-height:1.15}
+.start ol{padding-left:20px;color:var(--mute);margin:10px 0 20px}
+label{display:block;font-weight:bold;margin:14px 0 6px}
+input,select{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:48px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 22px;border-radius:999px;border:0;background:var(--g);color:#fff;font-weight:bold;font-size:17px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.err{color:var(--bad);min-height:1.4em;margin:6px 0 0}
+.small{font-size:14px;color:var(--mute)}
+</style>
+<main class="band game"><div class="wrap" id="game">
+  <section class="start" id="startCard">
+    <h2>Ready to cross some peas?</h2>
+    <ol>
+      <li>Pick each parent's genotype from the description (when there's a story).</li>
+      <li>Fill in all four boxes of the Punnett square.</li>
+      <li>Answer the prediction question. First try = 10 points, second = 5.</li>
+    </ol>
+    <form id="startForm">
+      <label for="nm">Your name</label>
+      <input id="nm" autocomplete="name" maxlength="40" placeholder="First and last name">
+      <label for="blk">Your class</label>
+      <select id="blk"><option value="">Choose your block…</option><option>Block A</option><option>Block B</option><option>Block C</option><option>Block D</option></select>
+      <p class="err" id="startErr"></p>
+      <button class="btn" type="submit">Start the challenge</button>
+    </form>
+  </section>
+</div></main>
+
+<style>
+.board{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+@media(max-width:860px){.board{grid-template-columns:minmax(0,1fr)}}
+.sqcard{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(14px,2.5vw,26px)}
+.sq{display:grid;grid-template-columns:minmax(0,.62fr) repeat(2,minmax(0,1fr));grid-template-rows:auto repeat(2,minmax(0,1fr));gap:10px;max-width:480px;margin:0 auto}
+.hd{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);text-align:center}
+.chip{width:clamp(48px,9vw,64px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(22px,4vw,30px);font-weight:bold;color:#1b2a12;background:radial-gradient(circle at 35% 30%,#fbf3c4,var(--y) 55%,#c99c1f);box-shadow:0 3px 0 #0002}
+.chip.q{background:var(--bg);color:var(--mute);border:2px dashed var(--line);box-shadow:none}
+.corner{font-size:12px;line-height:1.3;color:var(--mute);display:flex;align-items:flex-end;justify-content:flex-end;padding:4px;text-align:right}
+.cell{aspect-ratio:1;border-radius:16px;border:3px solid var(--line);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:clamp(26px,5.5vw,42px);font-weight:bold;padding:6px;transition:border-color .2s,background .2s}
+.cell small{font-size:13px;font-weight:normal;line-height:1.2;text-align:center}
+.cell.sel{border-color:var(--p);box-shadow:0 0 0 3px color-mix(in srgb,var(--p) 30%,transparent)}
+.cell.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.cell:disabled{cursor:default}
+sup{font-size:.6em}
+.pal{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.pal button,.pick button{min-height:48px;min-width:64px;padding:6px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:20px;font-weight:bold}
+.pal button:hover,.pick button:hover{border-color:var(--g)}
+.pick button.on{border-color:var(--p);background:color-mix(in srgb,var(--p) 14%,var(--card))}
+.pick button.bad{border-color:var(--bad)}
+.pick{margin:14px 0}
+.pick .lab{font-weight:bold;margin-bottom:6px}
+.pick .opts{display:flex;flex-wrap:wrap;gap:8px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,2.5vw,28px)}
+.lvl{font-size:14px;color:var(--p);font-weight:bold;margin-bottom:4px}
+.info{background:color-mix(in srgb,var(--g) 10%,var(--card));border-left:4px solid var(--g);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:15px}
+.story{font-size:18px;margin:10px 0}
+.tip{font-size:14px;color:var(--mute);margin:8px 0}
+.step{display:flex;gap:6px;margin:12px 0 4px;flex-wrap:wrap}
+.step span{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--bg);color:var(--mute);border:1px solid var(--line)}
+.step span.now{background:var(--p);color:#fff;border-color:var(--p)}
+.step span.did{color:var(--ok);border-color:var(--ok)}
+.mc{display:grid;gap:8px;margin-top:12px}
+.mc button{text-align:left;min-height:48px;padding:10px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-size:18px}
+.mc button:hover{border-color:var(--g)}
+.mc button.bad{border-color:var(--bad);opacity:.7}
+.mc button.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card));font-weight:bold}
+.msg{min-height:1.5em;margin:12px 0 0;font-weight:bold}
+.msg.good{color:var(--ok)}.msg.bad{color:var(--bad)}
+.exp{background:var(--bg);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:15px}
+</style>
+
+<style>
+.cert{max-width:760px;margin:0 auto;background:var(--card);border:3px solid var(--g);border-radius:24px;padding:clamp(20px,4vw,40px)}
+.cert h2{margin:0;font-size:clamp(28px,4.5vw,40px);line-height:1.1}
+.cert .who{font-size:20px;margin:8px 0 18px}
+.big{font-size:clamp(44px,8vw,72px);font-weight:bold;color:var(--g);line-height:1}
+.lrow{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) auto;gap:12px;align-items:center;margin:10px 0}
+@media(max-width:520px){.lrow{grid-template-columns:minmax(0,1fr) auto}.lrow .bar{grid-column:1/-1;order:3}}
+.bar{height:14px;border-radius:999px;background:var(--bg);overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--g),var(--y))}
+.code{font-family:Arial,sans-serif;font-weight:bold;letter-spacing:.08em;font-size:20px;color:var(--p)}
+textarea{width:100%;min-height:120px;font:14px/1.5 Arial,sans-serif;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;margin-top:12px}
+</style>
+
+<script>
+{
+const TR={
+ height:{L:['T','t'],v:'be',info:'Tall (T) is dominant over short (t).',ph:[['tall','#3f7d20'],['short','#c4dc9c']]},
+ flower:{L:['P','p'],v:'have',info:'Purple flowers (P) are dominant over white flowers (p).',ph:[['purple flowers','#7b3fa0'],['white flowers','#f3eef6']]},
+ seed:{L:['Y','y'],v:'have',info:'Yellow seeds (Y) are dominant over green seeds (y).',ph:[['yellow seeds','#f2c94c'],['green seeds','#79b043']]},
+ shape:{L:['R','r'],v:'have',info:'Round seeds (R) are dominant over wrinkled seeds (r).',ph:[['round seeds','#a6cc72'],['wrinkled seeds','#d1bd84']]},
+ fur:{L:['B','b'],v:'have',info:'In guinea pigs, black fur (B) is dominant over brown fur (b).',ph:[['black fur','#2a2a2a'],['brown fur','#8a5a2b']]},
+ snap:{L:['R','W'],v:'have',inc:1,info:'Snapdragon colour shows incomplete dominance: RR is red, WW is white, and RW is a blend — pink.',ph:[['red flowers','#d6334a'],['pink flowers','#f4a3b5'],['white flowers','#f6f2ee']]},
+ roan:{L:['R','W'],v:'have',inc:1,info:'Cattle coat colour shows codominance: RR is red, WW is white, and RW is roan (red and white hairs mixed together).',ph:[['a red coat','#a8452f'],['a roan coat','#c99a8c'],['a white coat','#f6f2ee']]},
+ fly:{L:['XR','Xr','Y'],v:'have',sex:1,info:'Fruit fly eye colour is X-linked: red eyes (X<sup>R</sup>) are dominant over white eyes (X<sup>r</sup>). Males are XY, so they carry only one eye-colour allele.',ph:[['red eyes','#c4302b'],['white eyes','#f3efe6']]}
+};
+for(const k in TR){const T=TR[k];T.f=T.inc?g=>g[0]===g[1]?(g[0]==='R'?0:2):1:g=>g.includes(T.L[0])?0:1}
+const LV=[
+{name:'Complete dominance: genotypes given',tip:'Each parent passes on one allele. In each box, combine the allele at the top of its column with the allele at the start of its row.',qs:[
+ {t:'height',a:'Tt',b:'Tt',ask:{k:'pct',ph:1}},{t:'flower',a:'Pp',b:'pp',ask:{k:'pct',ph:0}},{t:'seed',a:'YY',b:'yy',ask:{k:'gr'}},
+ {t:'fur',a:'Bb',b:'BB',ask:{k:'pct',ph:1}},{t:'shape',a:'Rr',b:'Rr',ask:{k:'gr'}},{t:'height',a:'Tt',b:'tt',ask:{k:'gr'}}]},
+{name:'Complete dominance: word problems',tip:'Choose each parent\'s genotype first. "Purebred" means homozygous (two of the same allele). "Heterozygous" means one of each.',qs:[
+ {t:'flower',s:'A heterozygous purple-flowered pea plant is crossed with a white-flowered pea plant.',n:['Purple plant','White plant'],a:'Pp',b:'pp',ask:{k:'pct',ph:1}},
+ {t:'height',s:'A purebred tall pea plant is crossed with a short pea plant.',n:['Tall plant','Short plant'],a:'TT',b:'tt',ask:{k:'pct',ph:0}},
+ {t:'seed',s:'Two pea plants that are both heterozygous for seed colour are crossed.',n:['Plant 1','Plant 2'],a:'Yy',b:'Yy',ask:{k:'pct',ph:1}},
+ {t:'fur',s:'A brown guinea pig is mated with a heterozygous black guinea pig.',n:['Brown guinea pig','Black guinea pig'],a:'bb',b:'Bb',ask:{k:'pct',ph:1}},
+ {t:'shape',s:'A homozygous round-seeded plant is crossed with a heterozygous round-seeded plant.',n:['Homozygous plant','Heterozygous plant'],a:'RR',b:'Rr',ask:{k:'pct',ph:1}}]}
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const parse=s=>s.match(/X[A-Za-z]|[A-Za-z]/g);
+const tok=a=>a.length===2&&a[0]==='X'?`X<sup>${a[1]}</sup>`:a;
+const show=g=>g.map(tok).join('');
+const key=g=>g.join('');
+const norm=(T,g)=>[...g].sort((x,y)=>T.L.indexOf(x)-T.L.indexOf(y));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const gts=T=>T.sex?[['XR','XR'],['XR','Xr'],['Xr','Xr'],['XR','Y'],['Xr','Y']]:[[T.L[0],T.L[0]],[T.L[0],T.L[1]],[T.L[1],T.L[1]]];
+const optsFor=(T,i)=>T.sex?gts(T).filter(g=>i===0?!g.includes('Y'):g.includes('Y')):gts(T);
+const dark=hex=>{const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return .299*r+.587*g+.114*b<140};
+const kids=q=>{const T=TR[q.t],o=[];for(const r of q.B)for(const c of q.A)o.push(norm(T,[c,r]));return o};
+
+let S=null;
+const game=$('#game');
+try{$('#nm').value=localStorage.getItem('pq-name')||'';$('#blk').value=localStorage.getItem('pq-block')||''}catch(e){}
+
+function mkAsk(q){
+  const T=TR[q.t],cs=kids(q),a=q.ask;
+  if(a.k==='gr'){
+    const c=[0,0,0];cs.forEach(g=>c[g[0]===g[1]?(g[0]===T.L[0]?0:2):1]++);
+    const ans=c.join(':'),pool=shuffle(['1:2:1','2:2:0','0:2:2','4:0:0','0:4:0','0:0:4'].filter(x=>x!==ans));
+    const o=shuffle([ans,...pool.slice(0,3)]);
+    return{text:`What is the genotype ratio of the offspring? (${gts(T).map(show).join(' : ')})`,o,ans:o.indexOf(ans)};
+  }
+  const sub=cs.filter(g=>a.who==='sons'?g.includes('Y'):a.who==='daughters'?!g.includes('Y'):true);
+  const v=Math.round(sub.filter(g=>T.f(g)===a.ph).length/sub.length*100);
+  const p=T.ph[a.ph][0],o=['0%','25%','50%','75%','100%'];
+  const text=a.next?`What is the chance that their next offspring will ${T.v} ${p}?`:a.who==='sons'?`What percent of the sons will have ${p}?`:a.who==='daughters'?`What percent of the daughters will have ${p}?`:`What percent of the offspring will ${T.v} ${p}?`;
+  return{text,o,ans:o.indexOf(v+'%')};
+}
+function explain(q){
+  const T=TR[q.t],cs=kids(q),a=q.ask,cnt={},pc=T.ph.map(()=>0);
+  cs.forEach(g=>{cnt[key(g)]=(cnt[key(g)]||{g,n:0});cnt[key(g)].n++;pc[T.f(g)]++});
+  let s=`The four boxes hold ${Object.values(cnt).map(x=>`${x.n} ${show(x.g)}`).join(', ')}. `;
+  if(a.k==='gr')return s+`That gives a ${S.ask.o[S.ask.ans]} ratio of ${gts(T).map(show).join(' : ')}.`;
+  if(a.who&&a.who!=='all'){const sub=cs.filter(g=>a.who==='sons'===g.includes('Y'));const n=sub.filter(g=>T.f(g)===a.ph).length;
+    return s+`The ${a.who} are the boxes ${a.who==='sons'?'with':'without'} a Y: ${sub.map(show).join(' and ')}. ${n} of ${sub.length} ${n===1?'has':'have'} ${T.ph[a.ph][0]}, so ${Math.round(n/sub.length*100)}%.`}
+  return s+T.ph.map((p,i)=>pc[i]?`${pc[i]} of 4 boxes → ${p[0]}`:'').filter(Boolean).join('; ')+`. Each box is a 25% chance.`;
+}
+
+function start(name,block){
+  const qs=[];LV.forEach((L,li)=>shuffle([...L.qs]).slice(0,3).forEach(q=>qs.push({...q,lv:li,A:parse(q.a),B:parse(q.b)})));
+  qs.forEach(q=>q.stages=q.s?['pick','fill','ask']:['fill','ask']);
+  const max=qs.reduce((m,q)=>m+q.stages.length*10,0);
+  S={name,block,qs,i:0,score:0,max,lv:LV.map(()=>0),lvMax:LV.map((_,i)=>qs.filter(q=>q.lv===i).reduce((m,q)=>m+q.stages.length*10,0))};
+  $('#scmax').textContent='/ '+max;
+  load();
+}
+function load(){
+  const q=S.qs[S.i];S.si=0;S.att=0;S.pick=[null,null];S.cells=[null,null,null,null];S.sel=0;S.bad=[];S.msg=null;S.ask=mkAsk(q);S.chosen=[];S.badPick=[];S.done=false;
+  render();pod();
+}
+const stage=()=>S.done?'done':S.qs[S.i].stages[S.si];
+function award(){const p=[10,5,2][Math.min(S.att,2)];S.score+=p;S.lv[S.qs[S.i].lv]+=p;S.att=0;$('#sc').textContent=S.score;return p}
+
+function render(){
+  const q=S.qs[S.i],T=TR[q.t],st=stage(),L=LV[q.lv];
+  const known=st!=='pick',names=q.n||(T.sex?['Mother','Father']:['Parent 1','Parent 2']);
+  const fillDone=q.stages.indexOf('fill')<S.si||S.done;
+  const correct=kids(q);
+  const head=(al,lbl)=>`<div class="hd">${al.map(x=>`<span class="chip${known?'':' q'}">${known?tok(x):'?'}</span>`).join('')}</div>`;
+  let sq=`<div class="corner">${esc(names[0])} →<br>${esc(names[1])} ↓</div>`;
+  sq+=q.A.map(x=>`<div class="hd"><span class="chip${known?'':' q'}">${known?tok(x):'?'}</span></div>`).join('');
+  for(let r=0;r<2;r++){
+    sq+=`<div class="hd"><span class="chip${known?'':' q'}">${known?tok(q.B[r]):'?'}</span></div>`;
+    for(let c=0;c<2;c++){const i=r*2+c,g=fillDone?correct[i]:S.cells[i];let sty='',lab='';
+      if(fillDone){const ph=T.ph[T.f(g)];sty=`style="background:${ph[1]};color:${dark(ph[1])?'#fff':'#1b2a12'};border-color:${ph[1]}"`;lab=`<small>${ph[0]}${T.sex?(g.includes('Y')?' · son':' · daughter'):''}</small>`}
+      sq+=`<button class="cell${st==='fill'&&S.sel===i?' sel':''}${S.bad.includes(i)&&st==='fill'?' bad':''}" data-cell="${i}" ${st!=='fill'?'disabled':''} ${sty} aria-label="Box ${i+1}">${g?show(g):''}${lab}</button>`}
+  }
+  const pal=st==='fill'?`<div class="pal">${gts(T).map(g=>`<button data-gt="${key(g)}">${show(g)}</button>`).join('')}</div><p class="small" style="text-align:center;margin:8px 0 0">Tap a box, then tap its genotype.</p>`:'';
+  let p=`<div class="lvl">${L.name} · Cross ${S.i+1} of ${S.qs.length}</div>`;
+  p+=`<div class="step">${q.stages.map((s,i)=>`<span class="${i===S.si&&!S.done?'now':i<S.si||S.done?'did':''}">${{pick:'Parents',fill:'Square',ask:'Predict'}[s]}</span>`).join('')}</div>`;
+  p+=q.s?`<p class="story">${esc(q.s)}</p>`:`<p class="story">Cross <b>${show(q.A)}</b> × <b>${show(q.B)}</b>.</p>`;
+  p+=`<div class="info">${T.info}</div>`;
+  if(st==='pick'){
+    p+=`<h2>Choose each parent's genotype</h2>`+[0,1].map(i=>`<div class="pick"><div class="lab">${esc(names[i])}</div><div class="opts">${optsFor(T,i).map(g=>`<button data-pick="${i}" data-g="${key(g)}" class="${S.pick[i]&&key(S.pick[i])===key(g)?'on':''}${S.badPick&&S.badPick.includes(i)&&S.pick[i]&&key(S.pick[i])===key(g)?' bad':''}">${show(g)}</button>`).join('')}</div></div>`).join('');
+    p+=`<div class="row"><button class="btn" id="check" ${S.pick.includes(null)?'disabled':''}>Check parents</button></div>`;
+  }else if(st==='fill'){
+    p+=`<h2>Fill in the Punnett square</h2><p class="tip">${L.tip}</p><div class="row"><button class="btn" id="check" ${S.cells.includes(null)?'disabled':''}>Check square</button></div>`;
+  }else{
+    p+=`<h2>${esc(S.ask.text)}</h2><div class="mc">${S.ask.o.map((o,i)=>`<button data-opt="${i}" class="${S.done&&i===S.ask.ans?'good':S.chosen.includes(i)?'bad':''}" ${S.done?'disabled':''}>${esc(o)}</button>`).join('')}</div>`;
+    if(S.done)p+=`<div class="exp">${explain(q)}</div><div class="row"><button class="btn" id="next">${S.i<S.qs.length-1?'Next cross →':'See my results →'}</button></div>`;
+  }
+  if(S.msg)p+=`<p class="msg ${S.msg[0]}" role="status">${S.msg[1]}</p>`;
+  game.innerHTML=`<div class="board"><div class="sqcard"><div class="sq">${sq}</div>${pal}</div><section class="panel">${p}</section></div>`;
+}
+
+function check(){
+  const q=S.qs[S.i],T=TR[q.t],st=stage();
+  if(st==='pick'){
+    S.badPick=[0,1].filter(i=>key(norm(T,S.pick[i]))!==key(i?q.B:q.A));
+    if(!S.badPick.length){const p=award();S.msg=['good',`Correct parents! +${p}`];S.si++}
+    else{S.att++;S.msg=['bad',S.badPick.length===2?'Both parents need another look. Re-read the description.':`Check the ${esc((q.n||['first','second'])[S.badPick[0]])} again.`]}
+  }else if(st==='fill'){
+    const c=kids(q);S.bad=[0,1,2,3].filter(i=>key(S.cells[i])!==key(c[i]));
+    if(!S.bad.length){const p=award();S.msg=['good',`Square complete! +${p}`];S.si++}
+    else{S.att++;S.msg=['bad',`${S.bad.length} ${S.bad.length===1?'box needs':'boxes need'} fixing (outlined in red).`];S.sel=S.bad[0]}
+  }
+  render();
+}
+
+game.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!S)return;const q=S.qs[S.i],T=TR[q.t];
+  if(b.dataset.pick){S.pick[+b.dataset.pick]=parse(b.dataset.g);S.badPick=[];S.msg=null;render()}
+  else if(b.dataset.cell){S.sel=+b.dataset.cell;render()}
+  else if(b.dataset.gt){S.cells[S.sel]=parse(b.dataset.gt);S.bad=S.bad.filter(i=>i!==S.sel);const nx=[0,1,2,3].find(i=>i>S.sel&&!S.cells[i])??[0,1,2,3].find(i=>!S.cells[i]);if(nx!==undefined)S.sel=nx;S.msg=null;render()}
+  else if(b.dataset.opt){const i=+b.dataset.opt;
+    if(i===S.ask.ans){const p=award();S.done=true;S.msg=['good',`Nice prediction! +${p}`];pod(true)}
+    else{S.att++;S.chosen.push(i);S.msg=['bad','Not quite. Count the boxes in your square and try again.']}
+    render()}
+  else if(b.id==='check')check();
+  else if(b.id==='next'){if(S.i<S.qs.length-1){S.i++;load();window.scrollTo({top:0,behavior:'smooth'})}else finish()}
+  else if(b.id==='copy'){const t=$('#res').value;navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied!'}).catch(()=>{$('#res').select();b.textContent='Selected — press Ctrl+C'})}
+  else if(b.id==='again'){start(S.name,S.block)}
+});
+$('#startForm').addEventListener('submit',e=>{
+  e.preventDefault();const n=$('#nm').value.trim(),bl=$('#blk').value;
+  if(!n||!bl){$('#startErr').textContent='Please enter your name and choose your block.';return}
+  try{localStorage.setItem('pq-name',n);localStorage.setItem('pq-block',bl)}catch(err){}
+  start(n,bl);
+});
+
+function pod(popLast){
+  const s=$('#pod'),n=S?S.qs.length:6,done=S?S.i+(S.done?1:0):0;
+  let h=`<defs><radialGradient id="pg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#d9f2a8"/><stop offset=".6" stop-color="#7cc04b"/><stop offset="1" stop-color="#3f7d20"/></radialGradient><radialGradient id="py" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff6c8"/><stop offset=".6" stop-color="#f2c94c"/><stop offset="1" stop-color="#c99c1f"/></radialGradient></defs>`;
+  h+=`<path d="M20 58 C 120 6, 880 6, 980 50 C 900 104, 110 108, 20 58 Z" fill="#1f4410" stroke="#5c9a35" stroke-width="3"/>`;
+  h+=`<path d="M60 56 C 200 30, 800 30, 945 52" fill="none" stroke="#6fae44" stroke-width="2" opacity=".5"/>`;
+  for(let i=0;i<n;i++){const x=80+i*(840/(n-1)),cur=S&&i===S.i&&!S.done;
+    const f=i<done?'url(#pg)':cur?'url(#py)':'#2c5a18';
+    h+=`<circle class="pea${popLast&&i===done-1?' pop':''}" style="transform-origin:${x}px 57px" cx="${x}" cy="57" r="${i<done||cur?24:20}" fill="${f}" ${i>=done&&!cur?'stroke="#4b7f2c" stroke-dasharray="4 4" stroke-width="2"':''}/>`;
+    if(i%3===1)h+=`<text x="${x}" y="104" fill="#cfe3b4" font-size="15" font-family="Arial" text-anchor="middle">${LV[(i-1)/3].name}</text>`}
+  s.innerHTML=h;
+}
+pod();
+
+function finish(){
+  const d=new Date(),date=d.toLocaleDateString('en-CA'),pct=Math.round(S.score/S.max*100);
+  let h=0;for(const ch of `${S.name}|${S.block}|${S.score}|${S.max}|${date}|punnett`)h=(Math.imul(h,31)+ch.charCodeAt(0))>>>0;
+  const code=h.toString(36).toUpperCase().padStart(6,'0').slice(-6);
+  const msg=pct>=90?'Mendel would be proud!':pct>=75?'Strong work — you know your squares.':pct>=60?'Good effort. Review the levels with the lowest bars.':'Keep practising — try the challenge again.';
+  const txt=`Punnett Square Challenge: Complete Dominance\nName: ${S.name}\nClass: ${S.block}\nDate: ${date}\nScore: ${S.score} / ${S.max} (${pct}%)\n`+LV.map((L,i)=>`${L.name}: ${S.lv[i]} / ${S.lvMax[i]}`).join('\n')+`\nCode: ${code}`;
+  game.innerHTML=`<section class="cert"><div class="lvl">Challenge complete</div><h2>${msg}</h2><p class="who"><b>${esc(S.name)}</b> · ${esc(S.block)} · ${date}</p>
+  <div class="big">${S.score}<span style="font-size:.4em;color:var(--mute)"> / ${S.max} · ${pct}%</span></div>
+  ${LV.map((L,i)=>`<div class="lrow"><span>${L.name}</span><span class="bar"><i style="width:${Math.round(S.lv[i]/S.lvMax[i]*100)}%"></i></span><b>${S.lv[i]}/${S.lvMax[i]}</b></div>`).join('')}
+  <p>Verification code: <span class="code">${code}</span></p>
+  <p class="small">To hand this in, take a screenshot of this card, or press Copy results and paste them where your teacher asks.</p>
+  <textarea id="res" readonly></textarea>
+  <div class="row"><button class="btn" id="copy">Copy results</button><button class="btn ghost" id="again">Play again (new crosses)</button></div></section>`;
+  $('#res').value=txt;S.i=S.qs.length;S.done=false;pod();window.scrollTo({top:0,behavior:'smooth'});
+}
+}
+</script>
+</body>
+</html>
